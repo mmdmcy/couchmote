@@ -1,150 +1,147 @@
 # CouchMote
 
-CouchMote is a small, open-source YouTube remote for a Linux TV box. The TV
-keeps showing YouTube in a dedicated Firefox window while a phone controls it
-from a large, touch-friendly web remote.
+CouchMote is a small, open-source YouTube remote for a TV box.
+The TV shows YouTube in a dedicated browser window.
+A phone controls it from a large, touch-friendly web page over a private Tailscale network.
 
-It is intentionally narrower than a remote desktop tool:
+It is deliberately narrower than a remote desktop tool:
 
 - no screen streaming;
 - no mouse precision or remote zooming;
-- no Node/Electron runtime;
-- no arbitrary shell, URL, or JavaScript control;
-- no YouTube API key or downloader.
+- no arbitrary shell, URL, key or JavaScript control from the phone;
+- no YouTube API key and no downloader.
 
-The current target is Linux Mint/Cinnamon on X11 with Firefox, Tailscale, and
-PipeWire/PulseAudio compatibility through `pactl`.
+CouchMote is one Go program with no third-party dependencies.
+The main target is a Windows mini PC by the TV with Microsoft Edge (installed with Windows), Chrome, Brave or Firefox.
+Linux with a desktop session and PulseAudio or PipeWire works too.
 
-## Click-through setup (Linux Mint)
-
-For the normal TV setup, you should not need to use the terminal:
-
-1. Double-click [`scripts/install.sh`](scripts/install.sh) in the file manager and choose **Run in Terminal** if Mint asks.
-2. Open **CouchMote** from the Applications menu.
-3. Follow the setup window on the TV: let it check the box, use the displayed pairing code on the iPhone, and click **Finish setup**.
-
-The setup window creates the dedicated Firefox profile, shows the Tailscale
-address for the phone, and can start CouchMote automatically at login. It is
-local-only and never exposes host setup actions to the iPhone.
-
-## Manual/source setup
-
-Install the host dependencies:
-
-```sh
-sudo apt install firefox pulseaudio-utils
-```
-
-Build CouchMote from source:
-
-```sh
-cargo build --release
-install -Dm755 target/release/couchmote ~/.local/bin/couchmote
-```
-
-The host must run CouchMote as the same desktop user that owns the visible X11
-session. Confirm the environment first:
-
-```sh
-couchmote doctor
-```
-
-The first launch automatically creates and opens the separate persistent
-Firefox profile. If you want subscriptions and recommendations, sign in to
-YouTube once in that TV window; the profile will remember it.
-
-`couchmote browser-setup` remains available as an advanced manual helper when
-the service is stopped.
-
-Start the remote service:
-
-```sh
-couchmote serve
-```
-
-On a first run, `couchmote serve` also opens the local setup page. The default
-listener is loopback plus any local Tailscale addresses on port `8791`. Open
-the displayed URL on your iPhone while Tailscale is connected, enter the code,
-and use the remote.
-
-Generate another pairing code later with:
-
-```sh
-couchmote pair
-```
-
-Remembered phone sessions last 30 days. Revoke all of them with:
-
-```sh
-couchmote revoke
-```
-
-## Optional systemd user service
-
-The setup wizard's **Start CouchMote automatically** option is the easiest
-choice. For users who already manage graphical services with systemd, copy
-[`packaging/systemd/couchmote.service`](packaging/systemd/couchmote.service)
-to `~/.config/systemd/user/`, adjust the binary path if needed, and import the
-graphical session variables:
-
-```sh
-mkdir -p ~/.config/systemd/user
-cp packaging/systemd/couchmote.service ~/.config/systemd/user/
-systemctl --user import-environment DISPLAY XAUTHORITY XDG_RUNTIME_DIR
-systemctl --user daemon-reload
-systemctl --user enable --now couchmote.service
-journalctl --user -u couchmote.service -f
-```
-
-If the TV box uses a different X display or Xauthority path, edit the unit or
-export `DISPLAY` and `XAUTHORITY` before starting it. CouchMote does not need
-root privileges.
-
-## Configuration
-
-Environment variables are documented in [`.env.example`](.env.example):
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `COUCHMOTE_LISTEN` | `tailnet` | `tailnet` or `loopback` |
-| `COUCHMOTE_PORT` | `8791` | HTTP port |
-| `COUCHMOTE_BROWSER` | `firefox` | Firefox executable or PATH name |
-| `COUCHMOTE_STATE_DIR` | `$XDG_STATE_HOME/couchmote` | Runtime state and sessions |
-| `COUCHMOTE_PROFILE_DIR` | `<state>/firefox-profile` | Dedicated Firefox profile |
-| `COUCHMOTE_SOCKET` | `$XDG_RUNTIME_DIR/couchmote.sock` | Local admin socket |
-
-Command-line flags on `serve` override the matching environment values. Use
-`couchmote serve --no-setup` for a service that must never open a local setup
-window.
+Contents: [Controls](#controls) · [Install on Windows](#install-on-windows) · [Install on Linux](#install-on-linux) · [Commands](#commands) · [Configuration](#configuration) · [Build](#build) · [Files](#files) · [Development](#development) · [License](#license)
 
 ## Controls
 
-The phone remote provides YouTube search and result selection, direct YouTube
-watch URLs, play/pause, ten-second seek, previous/next, fullscreen, back/home,
-directional page navigation, and TV volume/mute.
+The phone remote has:
 
-The phone controls the browser through a local Firefox WebDriver BiDi
-connection. CouchMote only exposes fixed operations to the phone; it never
-forwards the browser debugging port over Tailscale.
+- YouTube search and result selection, and opening a YouTube video URL or ID;
+- play/pause, ten-second seek, previous/next, fullscreen;
+- back, YouTube home, Netflix home;
+- arrow keys and OK for page navigation;
+- TV volume and mute;
+- closing the TV browser to free memory, and waking it again.
+
+Previous and next work on YouTube only.
+
+## Install on Windows
+
+1. Install Tailscale on the TV box and on the phone, both in the same tailnet.
+2. Copy `couchmote.exe` to a folder of your own, for example `C:\Users\NAME\CouchMote\`.
+3. Double-click `couchmote.exe`.
+   A console window shows the pairing code, and the TV browser opens fullscreen on the CouchMote setup page.
+4. On the phone, open the address the setup page shows (`http://100.x.y.z:8791`) and enter the pairing code.
+5. On the TV, tick **Start CouchMote automatically** if wanted and click **Finish setup**.
+   The page shows the exact startup entry before it writes it.
+   The TV switches to YouTube.
+
+Sign in to YouTube once in the TV browser if you want subscriptions and recommendations; the dedicated profile keeps the sign-in.
+Accept YouTube's cookie dialog there once as well: while it is open, YouTube ignores key presses.
+
+Windows Defender Firewall may ask whether `couchmote.exe` may accept connections.
+Allow it on private networks.
+
+To start CouchMote at login without the setup page, run this in a console:
+
+```bat
+couchmote install
+```
+
+It prints the registry entry it will write under `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run` and asks before writing it.
+`couchmote uninstall` removes it.
+At login a console window flashes for a moment while CouchMote restarts itself without one; its log is `%LOCALAPPDATA%\CouchMote\couchmote.log`.
+
+## Install on Linux
+
+Build the binary (see [Build](#build)) and install it:
+
+```sh
+install -Dm755 couchmote ~/.local/bin/couchmote
+couchmote doctor
+couchmote
+```
+
+CouchMote must run as the user who owns the visible desktop session.
+`couchmote install` writes `~/.config/autostart/couchmote.desktop`.
+For a systemd user service instead, see [`packaging/systemd/couchmote.service`](packaging/systemd/couchmote.service).
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `couchmote` or `couchmote serve` | Runs the remote and the TV browser. |
+| `couchmote pair` | Prints a new pairing code (valid for ten minutes, usable once). |
+| `couchmote status [--json]` | Shows the browser state, the page and the volume. |
+| `couchmote revoke` | Forgets every paired phone. |
+| `couchmote doctor` | Checks the browser, Tailscale, volume control and the startup entry. |
+| `couchmote install [-y]` | Shows the per-user startup entry, asks, then writes it. |
+| `couchmote uninstall [-y]` | Removes the startup entry. |
+| `couchmote browser-setup` | Opens the TV browser profile in a normal window, for signing in while CouchMote is stopped. |
+| `couchmote version` | Prints the version. |
+
+`serve` flags override the environment: `--port N`, `--listen tailnet|loopback`, `--browser NAME`, `--profile-dir DIR`, `--background` (log to a file; used by the startup entry).
+
+## Configuration
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `COUCHMOTE_LISTEN` | `tailnet` | `tailnet` (loopback and the Tailscale addresses) or `loopback`. |
+| `COUCHMOTE_PORT` | `8791` | HTTP port. |
+| `COUCHMOTE_BROWSER` | `auto` | `auto`, `edge`, `chrome`, `brave`, `firefox`, `chromium`, or the path of a browser executable. `auto` tries Edge, Chrome, Brave, Firefox on Windows and Firefox, Chromium, Chrome, Brave, Edge elsewhere. |
+| `COUCHMOTE_STATE_DIR` | `%LOCALAPPDATA%\CouchMote` or `$XDG_STATE_HOME/couchmote` | Sessions, log, browser profile. |
+| `COUCHMOTE_PROFILE_DIR` | `<state>/profile-chromium` or `<state>/profile-firefox` | The dedicated browser profile. |
+| `COUCHMOTE_SOCKET` | `<state>/couchmote.sock` or `$XDG_RUNTIME_DIR/couchmote.sock` | Local admin socket for `pair`, `status` and `revoke`. |
+| `COUCHMOTE_HEADLESS` | unset | `1` runs the browser headless. For tests only. |
+
+## Build
+
+CouchMote needs Go 1.24 or later and no cgo, so both targets build on any system:
+
+```sh
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o couchmote.exe .
+GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o couchmote .
+```
+
+Each binary is about 7 MB.
+
+## Dependencies
+
+None outside the Go standard library.
+The WebSocket client, the Windows Core Audio calls and the Windows registry calls are written in-house; [docs/decisions/0001](docs/decisions/0001-browser-and-volume-control.md) gives the reasons.
+
+## Files
+
+| Path | Contents |
+| --- | --- |
+| `main.go` | The `couchmote` command. |
+| `internal/server` | Phone API, setup page, embedded web assets. |
+| `internal/browser` | Browser discovery and launch, CDP and BiDi drivers, the browser manager. |
+| `internal/ws` | Minimal loopback-only WebSocket client. |
+| `internal/youtube` | Fixed page scripts and input validation. |
+| `internal/auth` | Pairing codes and hashed sessions. |
+| `internal/audio` | Windows Core Audio and pactl volume. |
+| `internal/autostart` | Per-user startup entry (Windows registry, XDG autostart). |
+| `internal/admin` | Local admin socket. |
+| `docs/architecture.md` | How the parts fit together. |
+| `docs/decisions/` | Decision records. |
 
 ## Development
 
 ```sh
-cargo fmt --all --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test
-./scripts/smoke.sh
+gofmt -l .
+go vet ./...
+GOOS=windows go vet ./...
+go test ./...
 ```
 
-Live YouTube acceptance requires a graphical Firefox session and an active
-network connection. Automated tests use fixtures and a fake BiDi server so
-they do not depend on YouTube layout or availability.
-
-## Relationship to other projects
-
-`rustopviewer` remains the general browser-based desktop remote. CouchMote is a
-separate, smaller media-control workflow for a TV box and does not depend on
-RustOpViewer, LinuxMice, Homefleet, or Masterdale.
+The tests use fakes for the browser, the volume and the startup entry; they start no browser and open no network connection.
+A live check against a real browser runs `couchmote` with `COUCHMOTE_HEADLESS=1`, `COUCHMOTE_LISTEN=loopback` and a throwaway `COUCHMOTE_STATE_DIR`.
 
 ## License
 

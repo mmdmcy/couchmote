@@ -1,13 +1,15 @@
-/target/
+/couchmote
+/couchmote.exe
+/dist/
 
 .env
 .private/
 
 # Local runtime state should never be committed.
 data/
-*.sqlite
 sessions.json
-firefox-profile/
+profile-*/
+*.log
 
 # Editor and OS files.
 .DS_Store
