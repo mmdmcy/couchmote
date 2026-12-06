@@ -183,6 +183,12 @@ func TestBiDiDriver(t *testing.T) {
 	if nav.Method != "browsingContext.navigate" || nav.Params["wait"] != "none" || nav.Params["context"] != "C1" {
 		t.Fatalf("navigate %+v", nav)
 	}
+	if err := b.Back(); err != nil {
+		t.Fatal(err)
+	}
+	if back := tr.calls[len(tr.calls)-1]; back.Method != "script.evaluate" || back.Params["expression"] != backScript {
+		t.Fatalf("back %+v", back)
+	}
 	actionsShift, _ := BiDiKeyActions(KeyPrevious)
 	if len(actionsShift) != 4 || actionsShift[0]["value"] != "\uE008" || actionsShift[1]["value"] != "P" {
 		t.Fatalf("shift+p %v", actionsShift)
@@ -309,9 +315,11 @@ func TestFinder(t *testing.T) {
 
 // Manager tests.
 
+const startPage = "http://127.0.0.1:8791/setup"
+
 func newTestManager(t *testing.T, l *fakeLauncher) (*Manager, context.CancelFunc) {
 	t.Helper()
-	m := NewManager(l, func() string { return youtube.Home }, Options{
+	m := NewManager(l, func() string { return startPage }, Options{
 		Sleep: func(time.Duration) {},
 		Tick:  time.Hour,
 	})
@@ -335,27 +343,34 @@ func do(t *testing.T, m *Manager, a Action) error {
 func TestManagerActionMapping(t *testing.T) {
 	l := &fakeLauncher{}
 	m, _ := newTestManager(t, l)
+	const watch = "https://www.youtube.com/watch?v=aaaaaaaaaaa"
 	cases := []struct {
+		start  string // page the case starts on
 		action Action
-		want   string
+		want   []string
 	}{
-		{Action{Kind: ActPlayPause}, "press 0"},
-		{Action{Kind: ActFullscreen}, "press 1"},
-		{Action{Kind: ActUp}, "press 3"},
-		{Action{Kind: ActDown}, "press 4"},
-		{Action{Kind: ActLeft}, "press 5"},
-		{Action{Kind: ActRight}, "press 6"},
-		{Action{Kind: ActSelect}, "press 7"},
-		{Action{Kind: ActNext}, "press 8"},
-		{Action{Kind: ActPrevious}, "press 9"},
-		{Action{Kind: ActSeek, Seconds: -10}, "seek -10"},
-		{Action{Kind: ActBack}, "back"},
-		{Action{Kind: ActHome}, "navigate https://www.youtube.com/"},
-		{Action{Kind: ActOpen, URL: "https://www.youtube.com/watch?v=aaaaaaaaaaa"}, "navigate https://www.youtube.com/watch?v=aaaaaaaaaaa"},
+		// On a watch page the player scripts do the work.
+		{watch, Action{Kind: ActPlayPause}, []string{"toggle-play"}},
+		{watch, Action{Kind: ActFullscreen}, []string{"fullscreen-script"}},
+		{watch, Action{Kind: ActNext}, []string{"next-script"}},
+		{watch, Action{Kind: ActPrevious}, []string{"prev-script"}},
+		// Without a player, the YouTube keys are the fallback.
+		{youtube.Home, Action{Kind: ActPlayPause}, []string{"toggle-play", "press 0"}},
+		{youtube.Home, Action{Kind: ActFullscreen}, []string{"fullscreen-script", "press 1"}},
+		{youtube.Home, Action{Kind: ActNext}, []string{"next-script", "press 8"}},
+		{youtube.Home, Action{Kind: ActPrevious}, []string{"prev-script", "press 9"}},
+		{youtube.Home, Action{Kind: ActUp}, []string{"press 3"}},
+		{youtube.Home, Action{Kind: ActDown}, []string{"press 4"}},
+		{youtube.Home, Action{Kind: ActLeft}, []string{"press 5"}},
+		{youtube.Home, Action{Kind: ActRight}, []string{"press 6"}},
+		{youtube.Home, Action{Kind: ActSelect}, []string{"press 7"}},
+		{watch, Action{Kind: ActSeek, Seconds: -10}, []string{"seek -10"}},
+		{watch, Action{Kind: ActBack}, []string{"back"}},
+		{watch, Action{Kind: ActHome}, []string{"navigate https://www.youtube.com/"}},
+		{youtube.Home, Action{Kind: ActOpen, URL: watch}, []string{"navigate " + watch}},
 	}
 	for _, c := range cases {
-		// Every case starts on the YouTube home page.
-		if err := do(t, m, Action{Kind: ActHome}); err != nil {
+		if err := do(t, m, Action{Kind: ActOpen, URL: c.start}); err != nil {
 			t.Fatal(err)
 		}
 		before := len(l.last().entries())
@@ -363,8 +378,8 @@ func TestManagerActionMapping(t *testing.T) {
 			t.Fatalf("%s: %v", c.action.Kind, err)
 		}
 		got := l.last().entries()[before:]
-		if len(got) != 1 || got[0] != c.want {
-			t.Errorf("%s: driver saw %v, want [%s]", c.action.Kind, got, c.want)
+		if !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s on %s: driver saw %v, want %v", c.action.Kind, c.start, got, c.want)
 		}
 	}
 	if s := m.Snapshot(); s.Status != StatusReady || s.Provider != "youtube" {
@@ -442,8 +457,19 @@ func TestManagerCloseAndLaunch(t *testing.T) {
 	if err := do(t, m, Action{Kind: ActLaunch}); err != nil {
 		t.Fatal(err)
 	}
-	if len(l.drivers) != 2 || m.Snapshot().Status != StatusReady {
+	if len(l.drivers) != 2 || m.Snapshot().Status != StatusReady || l.startURLs[1] != startPage {
 		t.Fatalf("launch did not start a browser: %d", len(l.drivers))
+	}
+}
+
+func TestManagerOpensTheStartPageInAnEmptyTab(t *testing.T) {
+	l := &fakeLauncher{blank: true}
+	m, _ := newTestManager(t, l)
+	if got := l.last().entries(); !reflect.DeepEqual(got, []string{"navigate " + startPage}) {
+		t.Fatalf("driver saw %v", got)
+	}
+	if m.Snapshot().URL != startPage {
+		t.Fatalf("url %q", m.Snapshot().URL)
 	}
 }
 

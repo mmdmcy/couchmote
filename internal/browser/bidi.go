@@ -125,10 +125,15 @@ func (b *BiDi) Press(key Key) error {
 	return err
 }
 
+// Back uses the page's own history. Firefox's browsingContext.traverseHistory
+// waits for a history update that YouTube's single-page navigation does
+// not always deliver within its timeout.
 func (b *BiDi) Back() error {
-	_, err := b.call("browsingContext.traverseHistory", map[string]any{"context": b.context, "delta": -1})
+	_, err := b.Evaluate(backScript)
 	return err
 }
+
+const backScript = `(() => { history.back(); return "back"; })()`
 
 func (b *BiDi) Activate() error {
 	_, err := b.call("browsingContext.activate", map[string]any{"context": b.context})

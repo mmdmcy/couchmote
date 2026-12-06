@@ -206,7 +206,14 @@ func (m *Manager) ensureStarted() error {
 		return err
 	}
 	m.session = session
-	_ = m.refresh()
+	// A browser may attach CouchMote to an empty tab: open the start page.
+	refreshErr := m.refresh()
+	if url := m.Snapshot().URL; refreshErr != nil || url == "" || url == "about:blank" {
+		if err := session.Driver.Navigate(m.startURL()); err == nil {
+			m.sleep(500 * time.Millisecond)
+			_ = m.refresh()
+		}
+	}
 	m.setStatus(StatusReady, "")
 	return nil
 }
@@ -236,28 +243,25 @@ func (m *Manager) perform(a Action) error {
 	var err error
 	switch a.Kind {
 	case ActPlayPause:
+		fallback := KeySpace
 		if provider == "youtube" {
-			err = d.Press(KeyPlayPause)
-		} else {
-			var result string
-			result, err = d.Evaluate(youtube.TogglePlayScript)
-			if err == nil && result == "missing" {
-				err = d.Press(KeySpace)
-			}
+			fallback = KeyPlayPause
 		}
+		err = scriptOrKey(d, youtube.TogglePlayScript, fallback)
 	case ActSeek:
 		_, err = d.Evaluate(youtube.SeekScript(a.Seconds))
-	case ActNext, ActPrevious:
+	case ActNext:
 		if provider != "youtube" {
 			return ErrNotForProvider
 		}
-		key := KeyNext
-		if a.Kind == ActPrevious {
-			key = KeyPrevious
+		err = scriptOrKey(d, youtube.NextScript, KeyNext)
+	case ActPrevious:
+		if provider != "youtube" {
+			return ErrNotForProvider
 		}
-		err = d.Press(key)
+		err = scriptOrKey(d, youtube.PreviousScript, KeyPrevious)
 	case ActFullscreen:
-		err = d.Press(KeyFullscreen)
+		err = scriptOrKey(d, youtube.FullscreenScript, KeyFullscreen)
 	case ActBack:
 		err = d.Back()
 	case ActHome:
@@ -293,6 +297,16 @@ func (m *Manager) perform(a Action) error {
 	m.sleep(250 * time.Millisecond)
 	_ = m.refresh()
 	return nil
+}
+
+// scriptOrKey runs a fixed player script and presses key when the script
+// finds nothing to act on.
+func scriptOrKey(d Driver, script string, key Key) error {
+	result, err := d.Evaluate(script)
+	if err == nil && result != "missing" {
+		return nil
+	}
+	return d.Press(key)
 }
 
 func (m *Manager) search(query string) error {

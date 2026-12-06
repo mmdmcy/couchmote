@@ -110,6 +110,39 @@ const TogglePlayScript = `(() => {
   return "toggled";
 })()`
 
+// The player scripts below act on YouTube's own player buttons, or on the
+// page's video element, so they work without keyboard focus and while an
+// overlay (a consent or sign-in dialog) would swallow key presses. Each
+// returns "missing" when the page has nothing to act on.
+
+// NextScript clicks YouTube's next-video button.
+const NextScript = `(() => {
+  const button = document.querySelector(".ytp-next-button");
+  if (!button) return "missing";
+  button.click();
+  return "clicked";
+})()`
+
+// PreviousScript clicks YouTube's previous-video button (playlists only).
+const PreviousScript = `(() => {
+  const button = document.querySelector(".ytp-prev-button");
+  if (!button || getComputedStyle(button).display === "none") return "missing";
+  button.click();
+  return "clicked";
+})()`
+
+// FullscreenScript toggles the player's fullscreen: YouTube's own button
+// when present, otherwise the video's container.
+const FullscreenScript = `(() => {
+  const button = document.querySelector(".ytp-fullscreen-button");
+  if (button) { button.click(); return "clicked"; }
+  if (document.fullscreenElement) { void document.exitFullscreen(); return "exited"; }
+  const video = document.querySelector("video");
+  if (!video) return "missing";
+  void (video.parentElement || video).requestFullscreen();
+  return "entered";
+})()`
+
 // SeekScript moves the video by a whole number of seconds, clamped to
 // [-60, 60]. The number is formatted by Go, never taken as text.
 func SeekScript(seconds int) string {

@@ -113,6 +113,15 @@ func (d *fakeDriver) Evaluate(expression string) (string, error) {
 			return "[]", nil
 		}
 		return d.results, nil
+	case strings.Contains(expression, "ytp-next-button"):
+		d.record("next-script")
+		return map[bool]string{true: "clicked", false: "missing"}[d.video], nil
+	case strings.Contains(expression, "ytp-prev-button"):
+		d.record("prev-script")
+		return map[bool]string{true: "clicked", false: "missing"}[d.video], nil
+	case strings.Contains(expression, "ytp-fullscreen-button"):
+		d.record("fullscreen-script")
+		return map[bool]string{true: "clicked", false: "missing"}[d.video], nil
 	case strings.Contains(expression, "video.play()"):
 		d.record("toggle-play")
 		if !d.video {
@@ -157,6 +166,7 @@ type fakeLauncher struct {
 	exited    []chan struct{}
 	startURLs []string
 	err       error
+	blank     bool // the browser comes up on about:blank
 }
 
 func (l *fakeLauncher) Launch(startURL string) (*Session, error) {
@@ -167,7 +177,11 @@ func (l *fakeLauncher) Launch(startURL string) (*Session, error) {
 		return nil, l.err
 	}
 	d := &fakeDriver{}
-	d.Navigate(startURL)
+	if l.blank {
+		d.Navigate("about:blank")
+	} else {
+		d.Navigate(startURL)
+	}
 	d.log = nil
 	exited := make(chan struct{})
 	l.drivers = append(l.drivers, d)

@@ -297,3 +297,12 @@ func writeFirefoxPrefs(profileDir string) error {
 	}
 	return os.WriteFile(path, []byte(firefoxPrefs), 0o600)
 }
+
+// SetupArgs opens the dedicated profile in a normal window without a
+// debugging port, for signing in once.
+func SetupArgs(spec Spec, url string) []string {
+	if spec.Kind == Firefox {
+		return []string{"--no-remote", "--new-instance", "--profile", spec.ProfileDir, url}
+	}
+	return []string{"--user-data-dir=" + spec.ProfileDir, "--no-first-run", "--no-default-browser-check", url}
+}

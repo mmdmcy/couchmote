@@ -24,14 +24,22 @@ func ConnectCDP(t Transport) (*CDP, error) {
 		TargetInfos []struct {
 			TargetID string `json:"targetId"`
 			Type     string `json:"type"`
+			URL      string `json:"url"`
 		} `json:"targetInfos"`
 	}
 	if err := json.Unmarshal(raw, &targets); err != nil {
 		return nil, fmt.Errorf("Target.getTargets: %w", err)
 	}
+	// Prefer a page that is showing something over an empty tab.
 	targetID := ""
 	for _, info := range targets.TargetInfos {
-		if info.Type == "page" {
+		if info.Type != "page" {
+			continue
+		}
+		if targetID == "" {
+			targetID = info.TargetID
+		}
+		if info.URL != "" && info.URL != "about:blank" {
 			targetID = info.TargetID
 			break
 		}
