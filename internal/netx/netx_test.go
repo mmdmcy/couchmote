@@ -46,16 +46,16 @@ func TestFilterTailnetAndListenAddrs(t *testing.T) {
 	addrs := FilterTailnet([]net.Addr{
 		ipnet("fd7a:115c:a1e0::5/128"),
 		ipnet("192.168.1.5/24"),
-		ipnet("100.92.0.7/32"),
-		ipnet("100.92.0.7/32"),
+		ipnet("100.100.0.7/32"),
+		ipnet("100.100.0.7/32"),
 		ipnet("127.0.0.1/8"),
 	})
-	want := []netip.Addr{netip.MustParseAddr("100.92.0.7"), netip.MustParseAddr("fd7a:115c:a1e0::5")}
+	want := []netip.Addr{netip.MustParseAddr("100.100.0.7"), netip.MustParseAddr("fd7a:115c:a1e0::5")}
 	if !reflect.DeepEqual(addrs, want) {
 		t.Fatalf("FilterTailnet = %v", addrs)
 	}
 	got := ListenAddrs(true, 8791, addrs)
-	if !reflect.DeepEqual(got, []string{"127.0.0.1:8791", "100.92.0.7:8791", "[fd7a:115c:a1e0::5]:8791"}) {
+	if !reflect.DeepEqual(got, []string{"127.0.0.1:8791", "100.100.0.7:8791", "[fd7a:115c:a1e0::5]:8791"}) {
 		t.Fatalf("ListenAddrs = %v", got)
 	}
 	if got := ListenAddrs(false, 8791, addrs); !reflect.DeepEqual(got, []string{"127.0.0.1:8791"}) {

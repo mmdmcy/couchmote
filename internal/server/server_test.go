@@ -84,7 +84,7 @@ func newHarness(t *testing.T) *harness {
 		BrowserPath: "/usr/bin/browser",
 		ProfileDir:  dir,
 		TailnetAddrs: func() []netip.Addr {
-			return []netip.Addr{netip.MustParseAddr("100.92.0.7")}
+			return []netip.Addr{netip.MustParseAddr("100.100.0.7")}
 		},
 		Logger: log.New(io.Discard, "", 0),
 		Autostart: Autostart{
@@ -110,7 +110,7 @@ func (h *harness) do(r req) *httptest.ResponseRecorder {
 		r.remote = "100.64.0.10:50000"
 	}
 	if r.host == "" {
-		r.host = "100.92.0.7:8791"
+		r.host = "100.100.0.7:8791"
 	}
 	var body io.Reader
 	if r.body != "" {
@@ -221,7 +221,7 @@ func TestSetupIsLocalOnly(t *testing.T) {
 		TailnetURLs []string `json:"tailnet_urls"`
 	}
 	json.Unmarshal(res.Body.Bytes(), &pairing)
-	if res.Code != 200 || !auth.ValidCodeFormat(pairing.Code) || pairing.TailnetURLs[0] != "http://100.92.0.7:8791" {
+	if res.Code != 200 || !auth.ValidCodeFormat(pairing.Code) || pairing.TailnetURLs[0] != "http://100.100.0.7:8791" {
 		t.Fatalf("setup pair: %d %s", res.Code, res.Body)
 	}
 	if res := h.do(req{method: "POST", path: "/api/setup/pair", body: "{}"}); res.Code != 403 {
@@ -288,7 +288,7 @@ func TestPostRequiresJSONAndSameOrigin(t *testing.T) {
 	if res := h.do(req{method: "POST", path: "/api/action", body: `{"type":"play_pause"}`, cookie: token, origin: "https://evil.example"}); res.Code != 403 {
 		t.Errorf("cross origin: %d", res.Code)
 	}
-	if res := h.do(req{method: "POST", path: "/api/action", body: `{"type":"play_pause"}`, cookie: token, origin: "http://100.92.0.7:8791"}); res.Code != 200 {
+	if res := h.do(req{method: "POST", path: "/api/action", body: `{"type":"play_pause"}`, cookie: token, origin: "http://100.100.0.7:8791"}); res.Code != 200 {
 		t.Errorf("same origin: %d", res.Code)
 	}
 	if res := h.do(req{method: "GET", path: "/api/action", cookie: token}); res.Code != 405 {
