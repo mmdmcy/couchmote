@@ -29,6 +29,7 @@ The Go rewrite of the earlier Rust version. Main target: a Windows mini PC with 
 |-------------------------------|---------|-------|
 | Builds                        | Y       | Y     |
 | `go vet`, unit tests (fakes)  | Y       | Y     |
+| Run against Chromium, Firefox | N       | Y     |
 | Run on a real TV box          | N       | N     |
 
 The phone has: search, open a video by URL or ID, play/pause, seek ±10 s, previous/next (YouTube only), fullscreen, back, YouTube and Netflix home, arrows and OK, volume and mute, close and wake the browser.
