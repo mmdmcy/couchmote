@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#101016">
     <title>CouchMote</title>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/assets/icon.svg">
     <link rel="stylesheet" href="/assets/style.css">
     <script src="/assets/app.js" defer></script>
   </head>
@@ -35,7 +38,7 @@
           <div class="status-line">
             <div>
               <p class="eyebrow">ON TV</p>
-              <h2 id="media-title">Waiting for Firefox</h2>
+              <h2 id="media-title">Waiting for the TV browser</h2>
             </div>
             <button class="quiet" id="wake-button" type="button">Wake</button>
           </div>
@@ -70,7 +73,8 @@
           </div>
           <div class="control-grid utility-grid">
             <button class="quiet" data-action="back" type="button">Back</button>
-            <button class="quiet" data-action="home" type="button">YouTube home</button>
+            <button class="quiet" data-action="home" type="button">YouTube</button>
+            <button class="quiet" data-action="netflix" type="button">Netflix</button>
             <button class="quiet" data-action="fullscreen" type="button">Fullscreen</button>
           </div>
         </section>
@@ -105,6 +109,7 @@
         </section>
 
         <section class="footer-actions">
+          <button class="quiet" data-action="close" type="button">Close TV browser</button>
           <button class="quiet" id="logout-button" type="button">Forget this phone</button>
           <p class="message" id="remote-message" role="status"></p>
         </section>

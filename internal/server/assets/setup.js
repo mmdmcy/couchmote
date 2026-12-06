@@ -12,6 +12,7 @@
   const doneCard = document.getElementById("done-card");
   const autostart = document.getElementById("autostart");
   let latestStatus = null;
+  let autostartShown = false;
 
   async function request(path, options = {}) {
     const response = await fetch(path, {
@@ -71,14 +72,12 @@
     }
     const label = document.createElement("p");
     label.className = "muted small";
-    label.textContent = "Open on the iPhone:";
+    label.textContent = "Open on the phone:";
     phoneLinks.append(label);
     for (const url of urls) {
-      const link = document.createElement("a");
+      // Plain text: a link here would take the TV browser itself away.
+      const link = document.createElement("span");
       link.className = "phone-url";
-      link.href = url;
-      link.target = "_blank";
-      link.rel = "noreferrer";
       link.textContent = url;
       phoneLinks.append(link);
     }
@@ -89,9 +88,15 @@
     renderChecks(status.checks);
     renderPhoneLinks(status.tailnet_urls);
     browserStatus.textContent = status.browser_error
-      ? `Firefox: ${status.browser_error}`
-      : `Firefox: ${status.browser_status || "starting"}`;
-    autostart.checked = status.autostart;
+      ? `TV browser: ${status.browser_error}`
+      : `TV browser: ${status.browser_status || "starting"}`;
+    document.getElementById("autostart-plan").textContent = status.autostart_plan
+      ? `Ticking this writes:\n${status.autostart_plan}`
+      : "";
+    if (!autostartShown) {
+      autostart.checked = status.autostart;
+      autostartShown = true;
+    }
     finishButton.disabled = !status.can_finish;
     setConnection(true);
   }

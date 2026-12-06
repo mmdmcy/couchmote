@@ -22,10 +22,10 @@
       <section class="card setup-intro">
         <p class="eyebrow">TV REMOTE, READY IN A MINUTE</p>
         <h2>Let’s get this TV box ready.</h2>
-        <p class="muted">CouchMote keeps Firefox on the TV and gives your iPhone the buttons. This page handles the setup so you do not need terminal commands.</p>
+        <p class="muted">CouchMote keeps a browser on the TV and gives your phone the buttons. This page handles the setup so you do not need terminal commands.</p>
         <ol class="setup-steps">
-          <li><span>1</span><div><strong>Check the TV box</strong><small>Firefox, display, audio, and Tailscale</small></div></li>
-          <li><span>2</span><div><strong>Pair your iPhone</strong><small>Use the short code below once</small></div></li>
+          <li><span>1</span><div><strong>Check the TV box</strong><small>Browser, audio, and Tailscale</small></div></li>
+          <li><span>2</span><div><strong>Pair your phone</strong><small>Use the short code below once</small></div></li>
           <li><span>3</span><div><strong>Finish</strong><small>CouchMote can start by itself next time</small></div></li>
         </ol>
       </section>
@@ -39,13 +39,13 @@
           <button class="quiet" id="refresh-button" type="button">Check again</button>
         </div>
         <div class="setup-checks" id="setup-checks" aria-live="polite"></div>
-        <p class="setup-browser-status muted" id="browser-status">Starting the dedicated Firefox window…</p>
+        <p class="setup-browser-status muted" id="browser-status">Starting the TV browser…</p>
       </section>
 
       <section class="card">
         <p class="eyebrow">STEP 2</p>
-        <h2>Pair your iPhone</h2>
-        <p class="muted">Keep Tailscale connected on the iPhone. Open one of the addresses below, then enter this code.</p>
+        <h2>Pair your phone</h2>
+        <p class="muted">Keep Tailscale connected on the phone. Open one of the addresses below, then enter this code.</p>
         <div class="pair-code-box">
           <strong id="pair-code">--------</strong>
           <button class="quiet" id="copy-code-button" type="button">Copy code</button>
@@ -62,15 +62,15 @@
           <input id="autostart" type="checkbox" checked>
           <span><strong>Start CouchMote automatically</strong><small>It will be ready whenever you log in to the TV box.</small></span>
         </label>
+        <pre class="setup-plan muted small" id="autostart-plan"></pre>
         <button class="primary finish-button" id="finish-button" type="button" disabled>Finish setup</button>
         <p class="message" id="finish-message" role="status"></p>
       </section>
 
       <section class="card setup-done" id="done-card" hidden>
         <p class="eyebrow">ALL DONE</p>
-        <h2>Grab the iPhone and sit back.</h2>
-        <p class="muted">The TV browser is ready. Use the CouchMote address and pairing code above whenever you want to control it.</p>
-        <a class="primary setup-link" href="/" target="_blank" rel="noreferrer">Open remote on this TV</a>
+        <h2>Grab the phone and sit back.</h2>
+        <p class="muted">The TV switches to YouTube in a moment. Run <code>couchmote pair</code> on this box whenever another phone needs a code.</p>
       </section>
     </main>
   </body>
